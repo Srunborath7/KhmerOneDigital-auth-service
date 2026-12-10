@@ -1,0 +1,111 @@
+from datetime import datetime
+from uuid import UUID
+
+from pydantic import BaseModel, ConfigDict, EmailStr, Field
+
+from app.core.enum import AccountRole, AccountStatus, TokenType
+
+
+class AuthAccountBase(BaseModel):
+    """Shared identity fields for auth account schemas."""
+
+    email: EmailStr | None = None
+    username: str | None = Field(default=None, min_length=3, max_length=50, pattern=r"^[a-zA-Z0-9_.-]+$")
+    phone_number: str | None = Field(default=None, min_length=7, max_length=20, pattern=r"^\+?[1-9]\d{6,14}$")
+
+
+class AuthRegisterRequest(AuthAccountBase):
+    """Payload for creating a new auth account."""
+
+    email: EmailStr
+    password: str = Field(min_length=8, max_length=128)
+
+
+class AuthLoginRequest(BaseModel):
+    """Payload for authenticating an existing account."""
+
+    email: EmailStr
+    password: str = Field(min_length=1, max_length=128)
+
+
+class AuthAccountUpdateRequest(BaseModel):
+    """Partial update payload for account profile or administrative fields."""
+
+    username: str | None = Field(default=None, min_length=3, max_length=50, pattern=r"^[a-zA-Z0-9_.-]+$")
+    phone_number: str | None = Field(default=None, min_length=7, max_length=20, pattern=r"^\+?[1-9]\d{6,14}$")
+    role_id: UUID | None = None
+    role: AccountRole | None = None
+    status: AccountStatus | None = None
+    is_active: bool | None = None
+    is_verified: bool | None = None
+
+
+class PasswordChangeRequest(BaseModel):
+    """Payload for changing password while authenticated."""
+
+    current_password: str = Field(min_length=1, max_length=128)
+    new_password: str = Field(min_length=8, max_length=128)
+
+
+class PasswordResetRequest(BaseModel):
+    """Payload to initiate a password reset flow."""
+
+    email: EmailStr
+
+
+class PasswordResetConfirmRequest(BaseModel):
+    """Payload to complete a password reset with a reset token."""
+
+    token: str = Field(min_length=1)
+    new_password: str = Field(min_length=8, max_length=128)
+
+
+class RefreshTokenRequest(BaseModel):
+    """Payload for refreshing or revoking a session token."""
+
+    refresh_token: str = Field(min_length=1)
+
+
+class AuthAccountResponse(BaseModel):
+    """Public representation of an auth account."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    email: EmailStr | None
+    username: str | None
+    phone_number: str | None
+    role_id: UUID | None = None
+    role: AccountRole
+    status: AccountStatus
+    is_active: bool
+    is_verified: bool
+    last_login_at: datetime | None
+    created_at: datetime
+    updated_at: datetime
+
+
+class TokenResponse(BaseModel):
+    """JWT access and refresh token pair."""
+
+    access_token: str
+    refresh_token: str
+    token_type: str = "bearer"
+    expires_in: int
+
+
+class AuthTokenWithAccountResponse(BaseModel):
+    """Combined login/register response with tokens and account details."""
+
+    tokens: TokenResponse
+    account: AuthAccountResponse
+
+
+class TokenPayload(BaseModel):
+    """Decoded JWT claims."""
+
+    sub: UUID
+    role: AccountRole
+    type: TokenType
+    exp: int
+    iat: int
