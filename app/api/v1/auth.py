@@ -13,6 +13,7 @@ from app.domain.auth.schema import (
     AuthAccountUpdateRequest,
     AuthLoginRequest,
     AuthRegisterRequest,
+    LoginHistoryResponse,
     PasswordChangeRequest,
     RefreshTokenRequest,
     TokenResponse,
@@ -118,6 +119,16 @@ async def change_password(
     await service.change_password(current_account, payload)
 
 
+@router.get("/me/login-history", response_model=list[LoginHistoryResponse])
+async def get_my_login_history(
+    skip: int = Query(default=0, ge=0),
+    limit: int = Query(default=50, ge=1, le=200),
+    current_account: AuthAccount = Depends(get_current_account),
+    service: AuthService = Depends(get_auth_service),
+) -> list[LoginHistoryResponse]:
+    return await service.get_login_history(current_account.id, skip=skip, limit=limit)
+
+
 @router.get("/accounts", response_model=list[AuthAccountResponse])
 async def list_accounts(
     skip: int = Query(default=0, ge=0),
@@ -145,3 +156,14 @@ async def update_account(
     service: AuthService = Depends(get_auth_service),
 ) -> AuthAccountResponse:
     return await service.update_account(account_id, payload)
+
+
+@router.get("/accounts/{account_id}/login-history", response_model=list[LoginHistoryResponse])
+async def get_account_login_history(
+    account_id: UUID,
+    skip: int = Query(default=0, ge=0),
+    limit: int = Query(default=50, ge=1, le=200),
+    _: AuthAccount = Depends(get_current_account),
+    service: AuthService = Depends(get_auth_service),
+) -> list[LoginHistoryResponse]:
+    return await service.get_login_history(account_id, skip=skip, limit=limit)
