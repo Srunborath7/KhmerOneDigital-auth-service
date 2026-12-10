@@ -13,10 +13,10 @@ from app.domain.auth.schema import (
     AuthAccountUpdateRequest,
     AuthLoginRequest,
     AuthRegisterRequest,
-    AuthTokenWithAccountResponse,
     PasswordChangeRequest,
     RefreshTokenRequest,
     TokenResponse,
+    VerifyUserRequest,
 )
 from app.repositories.auth_repository import AuthRepository, RefreshTokenRepository
 from app.repositories.role_repository import RoleRepository
@@ -45,25 +45,28 @@ async def get_current_account(
     return account
 
 
-@router.post("/register", response_model=AuthTokenWithAccountResponse, status_code=status.HTTP_201_CREATED)
+@router.post("/register", response_model=AuthAccountResponse, status_code=status.HTTP_201_CREATED)
 async def register(
     payload: AuthRegisterRequest,
-    request: Request,
     service: AuthService = Depends(get_auth_service),
-) -> AuthTokenWithAccountResponse:
-    return await service.register(
-        payload,
-        user_agent=request.headers.get("user-agent"),
-        ip_address=request.client.host if request.client else None,
-    )
+) -> AuthAccountResponse:
+    return await service.register(payload)
 
 
-@router.post("/login", response_model=AuthTokenWithAccountResponse)
+@router.post("/verify", response_model=AuthAccountResponse, status_code=status.HTTP_200_OK)
+async def verify_user(
+    payload: VerifyUserRequest,
+    service: AuthService = Depends(get_auth_service),
+) -> AuthAccountResponse:
+    return await service.verify_user(payload.email)
+
+
+@router.post("/login", response_model=TokenResponse, status_code=status.HTTP_201_CREATED)
 async def login(
     payload: AuthLoginRequest,
     request: Request,
     service: AuthService = Depends(get_auth_service),
-) -> AuthTokenWithAccountResponse:
+) -> TokenResponse:
     return await service.login(
         payload,
         user_agent=request.headers.get("user-agent"),

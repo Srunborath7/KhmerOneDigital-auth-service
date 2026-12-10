@@ -18,7 +18,6 @@ from app.domain.auth.schema import (
     AuthAccountUpdateRequest,
     AuthLoginRequest,
     AuthRegisterRequest,
-    AuthTokenWithAccountResponse,
     PasswordChangeRequest,
     TokenResponse,
 )
@@ -59,12 +58,7 @@ class AuthService(BaseService[AuthAccount, AuthRepository]):
             expires_in=expires_in,
         )
 
-    async def register(
-        self,
-        payload: AuthRegisterRequest,
-        user_agent: str | None = None,
-        ip_address: str | None = None,
-    ) -> AuthTokenWithAccountResponse:
+    async def register(self, payload: AuthRegisterRequest) -> AuthAccount:
         normalized_email = payload.email.strip().lower()
         if await self.repo.get_by_email(normalized_email) is not None:
             raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Email is already registered.")
@@ -73,27 +67,51 @@ class AuthService(BaseService[AuthAccount, AuthRepository]):
         if payload.phone_number and await self.repo.get_by_phone(payload.phone_number) is not None:
             raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Phone number is already registered.")
 
-        default_role = await self.role_repo.get_by_name(AccountRole.USER.value)
+        resolved_role_id = payload.role_id
+        resolved_role = AccountRole.USER
+        if resolved_role_id is not None:
+            role_obj = await self.role_repo.get_by_id(resolved_role_id)
+            if role_obj is None:
+                raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Role not found.")
+            if role_obj.name in {r.value for r in AccountRole}:
+                resolved_role = AccountRole(role_obj.name)
+        else:
+            role_obj = await self.role_repo.get_by_name(AccountRole.USER.value)
+            resolved_role_id = role_obj.id if role_obj else None
+
         account = AuthAccount(
             email=normalized_email,
             username=payload.username,
             phone_number=payload.phone_number,
             password=hash_password(payload.password),
-            role_id=default_role.id if default_role else None,
-            role=AccountRole.USER,
-            status=AccountStatus.ACTIVE,
+            role_id=resolved_role_id,
+            role=resolved_role,
+            status=AccountStatus.PENDING_VERIFICATION,
             is_active=True,
+            is_verified=False,
         )
-        account = await self.repo.create(account)
-        tokens = await self._issue_token_pair(account, user_agent=user_agent, ip_address=ip_address)
-        return AuthTokenWithAccountResponse(tokens=tokens, account=account)
+        return await self.repo.create(account)
+
+    async def verify_user(self, email: str) -> AuthAccount:
+        account = await self.repo.get_by_email(email)
+        if account is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Account not found.")
+        if account.is_verified and account.status == AccountStatus.ACTIVE:
+            return account
+        return await self.repo.update(
+            account,
+            {
+                "is_verified": True,
+                "status": AccountStatus.ACTIVE,
+            },
+        )
 
     async def login(
         self,
         payload: AuthLoginRequest,
         user_agent: str | None = None,
         ip_address: str | None = None,
-    ) -> AuthTokenWithAccountResponse:
+    ) -> TokenResponse:
         account = await self.repo.get_by_email(payload.email)
         if account is None:
             raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid email or password.")
@@ -113,6 +131,12 @@ class AuthService(BaseService[AuthAccount, AuthRepository]):
             await self.repo.update(account, update_data)
             raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid email or password.")
 
+        if not account.is_verified:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Account is not verified. Please verify your account first.",
+            )
+
         if not account.is_active or account.status == AccountStatus.SUSPENDED:
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Account is inactive or suspended.")
 
@@ -124,8 +148,7 @@ class AuthService(BaseService[AuthAccount, AuthRepository]):
                 "last_login_at": now,
             },
         )
-        tokens = await self._issue_token_pair(account, user_agent=user_agent, ip_address=ip_address)
-        return AuthTokenWithAccountResponse(tokens=tokens, account=account)
+        return await self._issue_token_pair(account, user_agent=user_agent, ip_address=ip_address)
 
     async def refresh_tokens(
         self,
