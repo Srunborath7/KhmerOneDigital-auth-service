@@ -1,0 +1,194 @@
+from datetime import datetime, timedelta, timezone
+from uuid import UUID
+
+from fastapi import HTTPException, status
+
+from app.core.config import settings
+from app.core.enum import AccountRole, AccountStatus, TokenType
+from app.core.security import (
+    create_access_token,
+    create_refresh_token,
+    decode_token,
+    hash_password,
+    hash_token,
+    verify_password,
+)
+from app.domain.auth.model import AuthAccount, RefreshToken
+from app.domain.auth.schema import (
+    AuthAccountUpdateRequest,
+    AuthLoginRequest,
+    AuthRegisterRequest,
+    AuthTokenWithAccountResponse,
+    PasswordChangeRequest,
+    TokenResponse,
+)
+from app.repositories.auth_repository import AuthRepository, RefreshTokenRepository
+from app.repositories.role_repository import RoleRepository
+from app.services.base.base_service import BaseService
+
+
+class AuthService(BaseService[AuthAccount, AuthRepository]):
+    """Business logic for authentication, tokens, and auth accounts."""
+
+    def __init__(self, repo: AuthRepository, token_repo: RefreshTokenRepository, role_repo: RoleRepository) -> None:
+        super().__init__(repo, entity_name="Account")
+        self.token_repo = token_repo
+        self.role_repo = role_repo
+
+    async def _issue_token_pair(
+        self,
+        account: AuthAccount,
+        user_agent: str | None = None,
+        ip_address: str | None = None,
+    ) -> TokenResponse:
+        access_token, expires_in = create_access_token(account.id, account.role)
+        refresh_token, refresh_expires_at = create_refresh_token(account.id, account.role)
+
+        await self.token_repo.create(
+            RefreshToken(
+                account_id=account.id,
+                token_hash=hash_token(refresh_token),
+                expires_at=refresh_expires_at,
+                user_agent=user_agent,
+                ip_address=ip_address,
+            )
+        )
+        return TokenResponse(
+            access_token=access_token,
+            refresh_token=refresh_token,
+            expires_in=expires_in,
+        )
+
+    async def register(
+        self,
+        payload: AuthRegisterRequest,
+        user_agent: str | None = None,
+        ip_address: str | None = None,
+    ) -> AuthTokenWithAccountResponse:
+        normalized_email = payload.email.strip().lower()
+        if await self.repo.get_by_email(normalized_email) is not None:
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Email is already registered.")
+        if payload.username and await self.repo.get_by_username(payload.username) is not None:
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Username is already taken.")
+        if payload.phone_number and await self.repo.get_by_phone(payload.phone_number) is not None:
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Phone number is already registered.")
+
+        default_role = await self.role_repo.get_by_name(AccountRole.USER.value)
+        account = AuthAccount(
+            email=normalized_email,
+            username=payload.username,
+            phone_number=payload.phone_number,
+            password=hash_password(payload.password),
+            role_id=default_role.id if default_role else None,
+            role=AccountRole.USER,
+            status=AccountStatus.ACTIVE,
+            is_active=True,
+        )
+        account = await self.repo.create(account)
+        tokens = await self._issue_token_pair(account, user_agent=user_agent, ip_address=ip_address)
+        return AuthTokenWithAccountResponse(tokens=tokens, account=account)
+
+    async def login(
+        self,
+        payload: AuthLoginRequest,
+        user_agent: str | None = None,
+        ip_address: str | None = None,
+    ) -> AuthTokenWithAccountResponse:
+        account = await self.repo.get_by_email(payload.email)
+        if account is None:
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid email or password.")
+
+        now = datetime.now(timezone.utc)
+        if account.locked_until and account.locked_until > now:
+            raise HTTPException(
+                status_code=status.HTTP_423_LOCKED,
+                detail="Account is temporarily locked due to too many failed login attempts.",
+            )
+
+        if not verify_password(payload.password, account.password):
+            attempts = account.failed_login_attempts + 1
+            update_data: dict = {"failed_login_attempts": attempts}
+            if attempts >= settings.MAX_FAILED_LOGIN_ATTEMPTS:
+                update_data["locked_until"] = now + timedelta(minutes=settings.ACCOUNT_LOCK_MINUTES)
+            await self.repo.update(account, update_data)
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid email or password.")
+
+        if not account.is_active or account.status == AccountStatus.SUSPENDED:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Account is inactive or suspended.")
+
+        account = await self.repo.update(
+            account,
+            {
+                "failed_login_attempts": 0,
+                "locked_until": None,
+                "last_login_at": now,
+            },
+        )
+        tokens = await self._issue_token_pair(account, user_agent=user_agent, ip_address=ip_address)
+        return AuthTokenWithAccountResponse(tokens=tokens, account=account)
+
+    async def refresh_tokens(
+        self,
+        refresh_token: str,
+        user_agent: str | None = None,
+        ip_address: str | None = None,
+    ) -> TokenResponse:
+        token_payload = decode_token(refresh_token, expected_type=TokenType.REFRESH)
+        stored = await self.token_repo.get_by_token_hash(hash_token(refresh_token))
+        now = datetime.now(timezone.utc)
+
+        if stored is None or stored.revoked_at is not None or stored.expires_at <= now:
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid or expired refresh token.")
+
+        account = await self.repo.get_active_by_id(token_payload.sub)
+        if account is None:
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Account not found or inactive.")
+
+        await self.token_repo.revoke_token(stored)
+        return await self._issue_token_pair(account, user_agent=user_agent, ip_address=ip_address)
+
+    async def logout(self, refresh_token: str) -> None:
+        decode_token(refresh_token, expected_type=TokenType.REFRESH)
+        stored = await self.token_repo.get_by_token_hash(hash_token(refresh_token))
+        if stored is not None and stored.revoked_at is None:
+            await self.token_repo.revoke_token(stored)
+
+    async def change_password(self, account: AuthAccount, payload: PasswordChangeRequest) -> None:
+        if not verify_password(payload.current_password, account.password):
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Current password is incorrect.")
+
+        await self.repo.update(
+            account,
+            {
+                "password": hash_password(payload.new_password),
+                "password_changed_at": datetime.now(timezone.utc),
+            },
+        )
+        await self.token_repo.revoke_all_for_account(account.id)
+
+    async def update_account(self, account_id: UUID, payload: AuthAccountUpdateRequest) -> AuthAccount:
+        account = await self.get_or_404(account_id)
+        data = payload.model_dump(exclude_unset=True)
+
+        if (
+            "username" in data
+            and data["username"]
+            and data["username"] != account.username
+            and await self.repo.get_by_username(data["username"]) is not None
+        ):
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Username is already taken.")
+
+        if (
+            "phone_number" in data
+            and data["phone_number"]
+            and data["phone_number"] != account.phone_number
+            and await self.repo.get_by_phone(data["phone_number"]) is not None
+        ):
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Phone number is already registered.")
+
+        if "role_id" in data and data["role_id"] is not None:
+            role = await self.role_repo.get_by_id(data["role_id"])
+            if role is None:
+                raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Role not found.")
+
+        return await self.repo.update(account, data)

@@ -9,7 +9,7 @@ from app.domain.role.schema import (
     RoleCreateRequest,
     RoleUpdateRequest,
 )
-from app.repositories.role_service import PermissionRepository, RoleRepository
+from app.repositories.role_repository import PermissionRepository, RoleRepository
 from app.services.base.base_service import BaseService
 
 
