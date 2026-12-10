@@ -215,3 +215,12 @@ class AuthService(BaseService[AuthAccount, AuthRepository]):
                 raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Role not found.")
 
         return await self.repo.update(account, data)
+
+    async def get_login_history(
+        self,
+        account_id: UUID,
+        skip: int = 0,
+        limit: int = 50,
+    ) -> list[RefreshToken]:
+        await self.get_or_404(account_id)
+        return await self.token_repo.get_login_history(account_id, skip=skip, limit=limit)

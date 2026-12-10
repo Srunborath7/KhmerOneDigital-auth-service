@@ -72,3 +72,19 @@ class RefreshTokenRepository(BaseRepository[RefreshToken]):
         )
         await self.db.execute(stmt)
         await self.db.commit()
+
+    async def get_login_history(
+        self,
+        account_id: UUID,
+        skip: int = 0,
+        limit: int = 50,
+    ) -> list[RefreshToken]:
+        stmt = (
+            select(RefreshToken)
+            .where(RefreshToken.account_id == account_id)
+            .order_by(RefreshToken.created_at.desc())
+            .offset(skip)
+            .limit(limit)
+        )
+        result = await self.db.execute(stmt)
+        return list(result.scalars().all())

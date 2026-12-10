@@ -116,3 +116,16 @@ class TokenPayload(BaseModel):
     type: TokenType
     exp: int
     iat: int
+
+
+class LoginHistoryResponse(BaseModel):
+    """Login session history entry (excludes token_hash)."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    ip_address: str | None
+    user_agent: str | None
+    created_at: datetime
+    expires_at: datetime
+    revoked_at: datetime | None
