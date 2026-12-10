@@ -4,7 +4,7 @@ from uuid import UUID
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domain.auth.model import AuthAccount, RefreshToken
+from app.domain.auth.model import AuthAccount, PlanRegistration, RefreshToken
 from app.repositories.base.base_repository import BaseRepository
 
 
@@ -33,6 +33,14 @@ class AuthRepository(BaseRepository[AuthAccount]):
     async def get_by_phone(self, phone_number: str) -> AuthAccount | None:
         stmt = select(AuthAccount).where(
             AuthAccount.phone_number == phone_number,
+            AuthAccount.deleted_at.is_(None),
+        )
+        result = await self.db.execute(stmt)
+        return result.scalar_one_or_none()
+
+    async def get_by_company_code(self, company_code: str) -> AuthAccount | None:
+        stmt = select(AuthAccount).where(
+            AuthAccount.company_code == company_code,
             AuthAccount.deleted_at.is_(None),
         )
         result = await self.db.execute(stmt)
@@ -88,3 +96,20 @@ class RefreshTokenRepository(BaseRepository[RefreshToken]):
         )
         result = await self.db.execute(stmt)
         return list(result.scalars().all())
+
+
+class PlanRegistrationRepository(BaseRepository[PlanRegistration]):
+    """Repository for PlanRegistration persistence."""
+
+    def __init__(self, db: AsyncSession) -> None:
+        super().__init__(PlanRegistration, db)
+
+    async def get_by_email(self, email: str) -> PlanRegistration | None:
+        result = await self.db.execute(select(PlanRegistration).where(PlanRegistration.email == email.strip().lower()))
+        return result.scalar_one_or_none()
+
+    async def get_by_company_code(self, company_code: str) -> PlanRegistration | None:
+        result = await self.db.execute(
+            select(PlanRegistration).where(PlanRegistration.company_code == company_code.strip())
+        )
+        return result.scalar_one_or_none()

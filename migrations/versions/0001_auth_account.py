@@ -32,8 +32,11 @@ def upgrade() -> None:
         sa.Column("password", sa.String(length=255), nullable=False),
         sa.Column("role", sa.String(length=32), server_default=sa.text("'user'"), nullable=False),
         sa.Column("status", sa.String(length=32), server_default=sa.text("'pending_verification'"), nullable=False),
+        sa.Column("company_code", sa.String(length=64), nullable=True),
         sa.Column("is_active", sa.Boolean(), server_default=sa.text("true"), nullable=False),
         sa.Column("is_verified", sa.Boolean(), server_default=sa.text("false"), nullable=False),
+        sa.Column("otp_code_hash", sa.String(length=255), nullable=True),
+        sa.Column("otp_expires_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("failed_login_attempts", sa.Integer(), server_default=sa.text("0"), nullable=False),
         sa.Column("locked_until", sa.DateTime(timezone=True), nullable=True),
         sa.Column("last_login_at", sa.DateTime(timezone=True), nullable=True),
@@ -43,6 +46,7 @@ def upgrade() -> None:
         sa.Column("deleted_at", sa.DateTime(timezone=True), nullable=True),
         sa.PrimaryKeyConstraint("id"),
     )
+    op.create_index("ix_auth_accounts_company_code", "auth_accounts", ["company_code"], unique=False)
     op.create_index("ix_auth_accounts_email", "auth_accounts", ["email"], unique=True)
     op.create_index("ix_auth_accounts_phone_number", "auth_accounts", ["phone_number"], unique=True)
     op.create_index("ix_auth_accounts_status_active", "auth_accounts", ["status", "is_active"], unique=False)
@@ -69,14 +73,30 @@ def upgrade() -> None:
     op.create_index("ix_refresh_tokens_account_id", "refresh_tokens", ["account_id"], unique=False)
     op.create_index("ix_refresh_tokens_token_hash", "refresh_tokens", ["token_hash"], unique=True)
 
+    op.create_table(
+        "plan_registrations",
+        sa.Column(
+            "id",
+            postgresql.UUID(as_uuid=True),
+            server_default=sa.text("gen_random_uuid()"),
+            nullable=False,
+        ),
+        sa.Column("email", sa.String(length=191), nullable=False),
+        sa.Column("plan_name", sa.String(length=64), server_default=sa.text("'standard'"), nullable=False),
+        sa.Column("otp_code_hash", sa.String(length=255), nullable=True),
+        sa.Column("otp_expires_at", sa.DateTime(timezone=True), nullable=True),
+        sa.Column("company_code", sa.String(length=64), nullable=True),
+        sa.Column("is_verified", sa.Boolean(), server_default=sa.text("false"), nullable=False),
+        sa.Column("verified_at", sa.DateTime(timezone=True), nullable=True),
+        sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
+        sa.Column("updated_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
+        sa.PrimaryKeyConstraint("id"),
+    )
+    op.create_index("ix_plan_registrations_company_code", "plan_registrations", ["company_code"], unique=True)
+    op.create_index("ix_plan_registrations_email", "plan_registrations", ["email"], unique=True)
+
 
 def downgrade() -> None:
-    op.drop_index("ix_refresh_tokens_token_hash", table_name="refresh_tokens")
-    op.drop_index("ix_refresh_tokens_account_id", table_name="refresh_tokens")
-    op.drop_table("refresh_tokens")
-
-    op.drop_index("ix_auth_accounts_username", table_name="auth_accounts")
-    op.drop_index("ix_auth_accounts_status_active", table_name="auth_accounts")
-    op.drop_index("ix_auth_accounts_phone_number", table_name="auth_accounts")
-    op.drop_index("ix_auth_accounts_email", table_name="auth_accounts")
-    op.drop_table("auth_accounts")
+    op.execute("DROP TABLE IF EXISTS plan_registrations CASCADE")
+    op.execute("DROP TABLE IF EXISTS refresh_tokens CASCADE")
+    op.execute("DROP TABLE IF EXISTS auth_accounts CASCADE")
