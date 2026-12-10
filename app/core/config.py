@@ -19,7 +19,7 @@ class Settings(BaseSettings):
     ACCOUNT_LOCK_MINUTES: int = 15
 
     model_config = SettingsConfigDict(
-        env_file=BASE_DIR / ".env",
+        env_file=(BASE_DIR.parent / ".env", BASE_DIR / ".env"),
         env_file_encoding="utf-8",
         extra="ignore",
     )
