@@ -13,7 +13,7 @@ from app.domain.role.schema import (
     RoleUpdateRequest,
     RoleWithPermissionsResponse,
 )
-from app.repositories.role_service import PermissionRepository, RoleRepository
+from app.repositories.role_repository import PermissionRepository, RoleRepository
 from app.services.role_service import PermissionService, RoleService
 
 router = APIRouter(prefix="/api/v1/roles", tags=["roles"])

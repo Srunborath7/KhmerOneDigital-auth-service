@@ -3,7 +3,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 import app.domain  # noqa: F401
-from app.api.v1 import role
+from app.api.v1 import auth, role
 from app.core.config import settings
 from app.core.database import close_db, init_db
 
@@ -27,6 +27,7 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(title=settings.APP_NAME, lifespan=lifespan)
 
+app.include_router(auth.router)
 app.include_router(role.router)
 app.include_router(role.permissions_router)
 
