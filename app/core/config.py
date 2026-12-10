@@ -17,6 +17,13 @@ class Settings(BaseSettings):
     REFRESH_TOKEN_EXPIRE_DAYS: int = 7
     MAX_FAILED_LOGIN_ATTEMPTS: int = 5
     ACCOUNT_LOCK_MINUTES: int = 15
+    OTP_EXPIRE_MINUTES: int = 10
+
+    EMAILJS_SERVICE_ID: str | None = None
+    EMAILJS_TEMPLATE_ID: str | None = None
+    EMAILJS_COMPANY_CODE_TEMPLATE_ID: str | None = None
+    EMAILJS_PUBLIC_KEY: str | None = None
+    EMAILJS_PRIVATE_KEY: str | None = None
 
     model_config = SettingsConfigDict(
         env_file=(BASE_DIR.parent / ".env", BASE_DIR / ".env"),

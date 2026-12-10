@@ -14,18 +14,52 @@ class AuthAccountBase(BaseModel):
     phone_number: str | None = Field(default=None, min_length=7, max_length=20, pattern=r"^\+?[1-9]\d{6,14}$")
 
 
+class PlanRegisterRequest(BaseModel):
+    """Step 1: Register plan with email to receive an OTP."""
+
+    email: EmailStr
+    plan_name: str = Field(default="standard", min_length=2, max_length=64)
+
+
+class PlanRegisterResponse(BaseModel):
+    """Step 1 response confirming OTP dispatch."""
+
+    message: str
+    email: EmailStr
+    plan_name: str
+
+
+class VerifyOtpRequest(BaseModel):
+    """Step 2: Verify OTP sent to email."""
+
+    email: EmailStr
+    otp_code: str = Field(min_length=6, max_length=6, pattern=r"^\d{6}$")
+
+
+class VerifyOtpResponse(BaseModel):
+    """Step 2 response returning generated company_code."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    email: EmailStr
+    plan_name: str
+    company_code: str
+    is_verified: bool
+
+
+class ResendOtpRequest(BaseModel):
+    """Payload for resending a verification OTP."""
+
+    email: EmailStr
+
+
 class AuthRegisterRequest(AuthAccountBase):
-    """Payload for creating a new auth account."""
+    """Step 3: Create an auth account using the verified company_code."""
 
     email: EmailStr
     password: str = Field(min_length=8, max_length=128)
+    company_code: str = Field(min_length=6, max_length=64)
     role_id: UUID | None = None
-
-
-class VerifyUserRequest(BaseModel):
-    """Payload for verifying a registered user account."""
-
-    email: EmailStr
 
 
 class AuthLoginRequest(BaseModel):
@@ -43,6 +77,7 @@ class AuthAccountUpdateRequest(BaseModel):
     role_id: UUID | None = None
     role: AccountRole | None = None
     status: AccountStatus | None = None
+    company_code: str | None = Field(default=None, min_length=2, max_length=64)
     is_active: bool | None = None
     is_verified: bool | None = None
 
@@ -85,6 +120,7 @@ class AuthAccountResponse(BaseModel):
     role_id: UUID | None = None
     role: AccountRole
     status: AccountStatus
+    company_code: str | None = None
     is_active: bool
     is_verified: bool
     last_login_at: datetime | None

@@ -44,9 +44,12 @@ class AuthAccount(Base):
         server_default=text("'pending_verification'"),
         nullable=False,
     )
-
+    company_code = Column(String(64), nullable=True, index=True)
     is_active = Column(Boolean, default=True, server_default=text("true"), nullable=False)
     is_verified = Column(Boolean, default=False, server_default=text("false"), nullable=False)
+
+    otp_code_hash = Column(String(255), nullable=True)
+    otp_expires_at = Column(DateTime(timezone=True), nullable=True)
 
     failed_login_attempts = Column(Integer, default=0, server_default=text("0"), nullable=False)
     locked_until = Column(DateTime(timezone=True), nullable=True)
@@ -100,3 +103,28 @@ class RefreshToken(Base):
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
 
     account = relationship("AuthAccount", back_populates="refresh_tokens")
+
+
+class PlanRegistration(Base):
+    """Pre-registration plan & EmailJS OTP verification before creating an AuthAccount."""
+
+    __tablename__ = "plan_registrations"
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4, server_default=text("gen_random_uuid()"))
+    email = Column(String(191), nullable=False, unique=True, index=True)
+    plan_name = Column(String(64), default="standard", server_default=text("'standard'"), nullable=False)
+
+    otp_code_hash = Column(String(255), nullable=True)
+    otp_expires_at = Column(DateTime(timezone=True), nullable=True)
+
+    company_code = Column(String(64), nullable=True, unique=True, index=True)
+    is_verified = Column(Boolean, default=False, server_default=text("false"), nullable=False)
+    verified_at = Column(DateTime(timezone=True), nullable=True)
+
+    created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    updated_at = Column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        onupdate=func.now(),
+        nullable=False,
+    )

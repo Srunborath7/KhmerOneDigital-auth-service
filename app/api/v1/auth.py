@@ -15,11 +15,19 @@ from app.domain.auth.schema import (
     AuthRegisterRequest,
     LoginHistoryResponse,
     PasswordChangeRequest,
+    PlanRegisterRequest,
+    PlanRegisterResponse,
     RefreshTokenRequest,
+    ResendOtpRequest,
     TokenResponse,
-    VerifyUserRequest,
+    VerifyOtpRequest,
+    VerifyOtpResponse,
 )
-from app.repositories.auth_repository import AuthRepository, RefreshTokenRepository
+from app.repositories.auth_repository import (
+    AuthRepository,
+    PlanRegistrationRepository,
+    RefreshTokenRepository,
+)
 from app.repositories.role_repository import RoleRepository
 from app.services.auth_service import AuthService
 
@@ -28,7 +36,12 @@ bearer_scheme = HTTPBearer()
 
 
 def get_auth_service(db: AsyncSession = Depends(get_db)) -> AuthService:
-    return AuthService(AuthRepository(db), RefreshTokenRepository(db), RoleRepository(db))
+    return AuthService(
+        AuthRepository(db),
+        RefreshTokenRepository(db),
+        RoleRepository(db),
+        PlanRegistrationRepository(db),
+    )
 
 
 async def get_current_account(
@@ -46,20 +59,37 @@ async def get_current_account(
     return account
 
 
+@router.post("/plan-register", response_model=PlanRegisterResponse, status_code=status.HTTP_201_CREATED)
+async def plan_register(
+    payload: PlanRegisterRequest,
+    service: AuthService = Depends(get_auth_service),
+) -> PlanRegisterResponse:
+    return await service.plan_register(payload)
+
+
+@router.post("/verify-otp", response_model=VerifyOtpResponse, status_code=status.HTTP_200_OK)
+async def verify_otp(
+    payload: VerifyOtpRequest,
+    service: AuthService = Depends(get_auth_service),
+) -> VerifyOtpResponse:
+    return await service.verify_otp(payload)
+
+
+@router.post("/resend-otp", status_code=status.HTTP_200_OK)
+async def resend_otp(
+    payload: ResendOtpRequest,
+    service: AuthService = Depends(get_auth_service),
+) -> dict[str, str]:
+    await service.resend_otp(payload.email)
+    return {"message": "OTP sent successfully."}
+
+
 @router.post("/register", response_model=AuthAccountResponse, status_code=status.HTTP_201_CREATED)
 async def register(
     payload: AuthRegisterRequest,
     service: AuthService = Depends(get_auth_service),
 ) -> AuthAccountResponse:
     return await service.register(payload)
-
-
-@router.post("/verify", response_model=AuthAccountResponse, status_code=status.HTTP_200_OK)
-async def verify_user(
-    payload: VerifyUserRequest,
-    service: AuthService = Depends(get_auth_service),
-) -> AuthAccountResponse:
-    return await service.verify_user(payload.email)
 
 
 @router.post("/login", response_model=TokenResponse, status_code=status.HTTP_201_CREATED)
