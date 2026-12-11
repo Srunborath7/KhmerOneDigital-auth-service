@@ -56,8 +56,8 @@ class AuthService(BaseService[AuthAccount, AuthRepository]):
         user_agent: str | None = None,
         ip_address: str | None = None,
     ) -> TokenResponse:
-        access_token, expires_in = create_access_token(account.id, account.role)
-        refresh_token, refresh_expires_at = create_refresh_token(account.id, account.role)
+        access_token, expires_in = create_access_token(account.id, account.role, account.company_code)
+        refresh_token, refresh_expires_at = create_refresh_token(account.id, account.role, account.company_code)
 
         await self.token_repo.create(
             RefreshToken(

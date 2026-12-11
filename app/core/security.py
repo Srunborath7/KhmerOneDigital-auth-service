@@ -28,7 +28,7 @@ def hash_token(token: str) -> str:
     return hashlib.sha256(token.encode("utf-8")).hexdigest()
 
 
-def create_access_token(subject: UUID, role: AccountRole) -> tuple[str, int]:
+def create_access_token(subject: UUID, role: AccountRole, company_code: str | None = None) -> tuple[str, int]:
     """Create a signed JWT access token and return (token, expires_in_seconds)."""
     now = datetime.now(timezone.utc)
     expires_delta = timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
@@ -36,6 +36,7 @@ def create_access_token(subject: UUID, role: AccountRole) -> tuple[str, int]:
     payload = {
         "sub": str(subject),
         "role": role.value,
+        "company_code": company_code,
         "type": TokenType.ACCESS.value,
         "iat": int(now.timestamp()),
         "exp": int(exp.timestamp()),
@@ -44,13 +45,14 @@ def create_access_token(subject: UUID, role: AccountRole) -> tuple[str, int]:
     return token, int(expires_delta.total_seconds())
 
 
-def create_refresh_token(subject: UUID, role: AccountRole) -> tuple[str, datetime]:
+def create_refresh_token(subject: UUID, role: AccountRole, company_code: str | None = None) -> tuple[str, datetime]:
     """Create a signed JWT refresh token and return (token, expires_at)."""
     now = datetime.now(timezone.utc)
     exp = now + timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS)
     payload = {
         "sub": str(subject),
         "role": role.value,
+        "company_code": company_code,
         "type": TokenType.REFRESH.value,
         "iat": int(now.timestamp()),
         "exp": int(exp.timestamp()),
