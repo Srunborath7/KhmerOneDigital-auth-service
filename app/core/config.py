@@ -25,6 +25,12 @@ class Settings(BaseSettings):
     EMAILJS_PUBLIC_KEY: str | None = None
     EMAILJS_PRIVATE_KEY: str | None = None
 
+    ALLOWED_ORIGINS: list[str] = [
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+    ]
+    ALLOWED_ORIGIN_REGEX: str | None = None
+
     model_config = SettingsConfigDict(
         env_file=(BASE_DIR.parent / ".env", BASE_DIR / ".env"),
         env_file_encoding="utf-8",
