@@ -50,13 +50,33 @@ class AuthService(BaseService[AuthAccount, AuthRepository]):
         self.role_repo = role_repo
         self.plan_repo = plan_repo
 
+    async def _get_account_permissions(self, account: AuthAccount) -> list[str]:
+        if account.role_id is None:
+            return []
+        role_obj = await self.role_repo.get_with_permissions(account.role_id)
+        if role_obj is None or not role_obj.is_active:
+            return []
+        return sorted(
+            {
+                rp.permission.code
+                for rp in role_obj.role_permissions
+                if rp.permission is not None
+            }
+        )
+
     async def _issue_token_pair(
         self,
         account: AuthAccount,
         user_agent: str | None = None,
         ip_address: str | None = None,
     ) -> TokenResponse:
-        access_token, expires_in = create_access_token(account.id, account.role, account.company_code)
+        permissions = await self._get_account_permissions(account)
+        access_token, expires_in = create_access_token(
+            account.id,
+            account.role,
+            account.company_code,
+            permissions=permissions,
+        )
         refresh_token, refresh_expires_at = create_refresh_token(account.id, account.role, account.company_code)
 
         await self.token_repo.create(

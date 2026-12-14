@@ -5,7 +5,8 @@ from fastapi import FastAPI
 import app.domain  # noqa: F401
 from app.api.v1 import auth, role
 from app.core.config import settings
-from app.core.database import close_db, init_db
+from app.core.database import close_db, get_session_factory, init_db
+from app.core.seeder import seed
 
 
 def _async_db_url(url: str) -> str:
@@ -19,6 +20,7 @@ def _async_db_url(url: str) -> str:
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     await init_db(_async_db_url(settings.DATABASE_URL))
+    await seed(get_session_factory())
     try:
         yield
     finally:
