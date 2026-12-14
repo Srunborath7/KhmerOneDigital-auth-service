@@ -28,7 +28,12 @@ def hash_token(token: str) -> str:
     return hashlib.sha256(token.encode("utf-8")).hexdigest()
 
 
-def create_access_token(subject: UUID, role: AccountRole, company_code: str | None = None) -> tuple[str, int]:
+def create_access_token(
+    subject: UUID,
+    role: AccountRole,
+    company_code: str | None = None,
+    permissions: list[str] | None = None,
+) -> tuple[str, int]:
     """Create a signed JWT access token and return (token, expires_in_seconds)."""
     now = datetime.now(timezone.utc)
     expires_delta = timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
@@ -37,6 +42,7 @@ def create_access_token(subject: UUID, role: AccountRole, company_code: str | No
         "sub": str(subject),
         "role": role.value,
         "company_code": company_code,
+        "permissions": permissions or [],
         "type": TokenType.ACCESS.value,
         "iat": int(now.timestamp()),
         "exp": int(exp.timestamp()),

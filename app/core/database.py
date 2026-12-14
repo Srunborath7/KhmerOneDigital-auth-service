@@ -50,6 +50,12 @@ async def close_db() -> None:
     logger.info("Database connection closed.")
 
 
+def get_session_factory() -> async_sessionmaker:
+    if _session_factory is None:
+        raise RuntimeError("Database not initialized. Call init_db() during app startup.")
+    return _session_factory
+
+
 async def get_db():
     if _session_factory is None:
         raise RuntimeError("Database not initialized. Call init_db() during app startup.")

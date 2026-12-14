@@ -150,6 +150,7 @@ class TokenPayload(BaseModel):
     sub: UUID
     role: AccountRole
     company_code: str | None = None
+    permissions: list[str] = []
     type: TokenType
     exp: int
     iat: int
