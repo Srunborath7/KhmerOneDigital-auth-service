@@ -15,6 +15,7 @@ class Role(Base):
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4, server_default=text("gen_random_uuid()"))
     name = Column(String(64), nullable=False, unique=True, index=True)
     description = Column(String(255), nullable=True)
+    badge_color = Column(String(20), nullable=True, default="#2563EB", server_default=text("'#2563EB'"))
 
     is_system = Column(Boolean, default=False, server_default=text("false"), nullable=False)
     is_active = Column(Boolean, default=True, server_default=text("true"), nullable=False)

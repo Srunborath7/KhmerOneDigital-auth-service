@@ -39,8 +39,9 @@ class PermissionResponse(BaseModel):
 class RoleCreateRequest(BaseModel):
     """Payload for creating a role."""
 
-    name: str = Field(min_length=2, max_length=64, pattern=r"^[a-zA-Z0-9_.-]+$")
+    name: str = Field(min_length=2, max_length=64, pattern=r"^[a-zA-Z0-9 _.-]+$")
     description: str | None = Field(default=None, max_length=255)
+    badge_color: str | None = Field(default="#2563EB", max_length=20, pattern=r"^#[0-9a-fA-F]{6}$")
     is_system: bool = False
     is_active: bool = True
 
@@ -48,8 +49,9 @@ class RoleCreateRequest(BaseModel):
 class RoleUpdateRequest(BaseModel):
     """Partial update payload for a role."""
 
-    name: str | None = Field(default=None, min_length=2, max_length=64, pattern=r"^[a-zA-Z0-9_.-]+$")
+    name: str | None = Field(default=None, min_length=2, max_length=64, pattern=r"^[a-zA-Z0-9 _.-]+$")
     description: str | None = Field(default=None, max_length=255)
+    badge_color: str | None = Field(default=None, max_length=20, pattern=r"^#[0-9a-fA-F]{6}$")
     is_active: bool | None = None
 
 
@@ -61,6 +63,7 @@ class RoleResponse(BaseModel):
     id: UUID
     name: str
     description: str | None
+    badge_color: str | None = None
     is_system: bool
     is_active: bool
     created_at: datetime
