@@ -346,6 +346,10 @@ class AuthService(BaseService[AuthAccount, AuthRepository]):
             if role is None:
                 raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Role not found.")
 
+        new_password = data.pop("new_password", None)
+        if new_password:
+            data["password_hash"] = hash_password(new_password)
+
         return await self.repo.update(account, data)
 
     async def get_login_history(
