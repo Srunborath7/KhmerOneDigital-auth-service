@@ -80,6 +80,80 @@ PERMISSION_DEFINITIONS: Dict[str, PermGroup] = {
             ("Assign permissions", "auth.permission.assign"),
         ],
     },
+    "Attendance": {
+        "Attendance Logs": [
+            ("View attendance logs", "attendances.read"),
+            ("Create attendance log", "attendances.create"),
+            ("Update attendance log", "attendances.update"),
+            ("Delete attendance log", "attendances.delete"),
+        ],
+        "Overtime Requests": [
+            ("View overtime requests", "overtime_request.read"),
+            ("Create overtime request", "overtime_request.create"),
+            ("Update overtime request", "overtime_request.update"),
+            ("Review overtime request", "overtime_request.review"),
+            ("Delete overtime request", "overtime_request.delete"),
+        ],
+        "Work Schedules": [
+            ("View work schedules", "work_schedule.read"),
+            ("Create work schedule", "work_schedule.create"),
+            ("Update work schedule", "work_schedule.update"),
+            ("Delete work schedule", "work_schedule.delete"),
+        ],
+        "Employee Schedules": [
+            ("View employee schedules", "employee_work_schedule.read"),
+            ("Assign employee schedule", "employee_work_schedule.create"),
+            ("Update employee schedule", "employee_work_schedule.update"),
+            ("Delete employee schedule", "employee_work_schedule.delete"),
+        ],
+        "Check-in Locations": [
+            ("View check-in locations", "check_in_location.read"),
+            ("Create check-in location", "check_in_location.create"),
+            ("Update check-in location", "check_in_location.update"),
+            ("Delete check-in location", "check_in_location.delete"),
+        ],
+        "Attendance Settings": [
+            ("View attendance settings", "attendance_setting.read"),
+            ("Create attendance setting", "attendance_setting.create"),
+            ("Update attendance setting", "attendance_setting.update"),
+            ("Delete attendance setting", "attendance_setting.delete"),
+        ],
+    },
+    "Leave": {
+        "Leave Requests": [
+            ("View leave requests", "leave_request.read"),
+            ("Create leave request", "leave_request.create"),
+            ("Update leave request", "leave_request.update"),
+            ("Review leave request", "leave_request.review"),
+            ("Delete leave request", "leave_request.delete"),
+        ],
+        "Leave Types": [
+            ("View leave types", "leave_type.read"),
+            ("Create leave type", "leave_type.create"),
+            ("Update leave type", "leave_type.update"),
+            ("Delete leave type", "leave_type.delete"),
+        ],
+    },
+    "Calendar & Events": {
+        "Holiday Calendar": [
+            ("View holidays", "holiday_calendar.read"),
+            ("Create holiday", "holiday_calendar.create"),
+            ("Update holiday", "holiday_calendar.update"),
+            ("Delete holiday", "holiday_calendar.delete"),
+        ],
+        "Company Events": [
+            ("View events", "event.read"),
+            ("Create event", "event.create"),
+            ("Update event", "event.update"),
+            ("Delete event", "event.delete"),
+        ],
+        "Event Types": [
+            ("View event types", "event_type.read"),
+            ("Create event type", "event_type.create"),
+            ("Update event type", "event_type.update"),
+            ("Delete event type", "event_type.delete"),
+        ],
+    },
 }
 
 
