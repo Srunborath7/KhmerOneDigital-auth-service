@@ -124,6 +124,7 @@ class AuthAccountResponse(BaseModel):
     company_code: str | None = None
     is_active: bool
     is_verified: bool
+    permissions: list[str] = []
     last_login_at: datetime | None
     created_at: datetime
     updated_at: datetime

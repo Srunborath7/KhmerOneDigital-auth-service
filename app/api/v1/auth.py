@@ -127,8 +127,14 @@ async def logout(
 
 
 @router.get("/me", response_model=AuthAccountResponse)
-async def get_me(current_account: AuthAccount = Depends(get_current_account)) -> AuthAccountResponse:
-    return current_account
+async def get_me(
+    current_account: AuthAccount = Depends(get_current_account),
+    service: AuthService = Depends(get_auth_service),
+) -> AuthAccountResponse:
+    permissions = await service._get_account_permissions(current_account)
+    data = AuthAccountResponse.model_validate(current_account)
+    data.permissions = permissions
+    return data
 
 
 @router.patch("/me", response_model=AuthAccountResponse)
