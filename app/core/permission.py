@@ -44,6 +44,12 @@ PERMISSION_DEFINITIONS: Dict[str, PermGroup] = {
             ("Update department", "department.update"),
             ("Delete department", "department.delete"),
         ],
+        "Position": [
+            ("View positions", "position.read"),
+            ("Create position", "position.create"),
+            ("Update position", "position.update"),
+            ("Delete position", "position.delete"),
+        ],
     },
     "Organization": {
         "Company": [
@@ -152,6 +158,52 @@ PERMISSION_DEFINITIONS: Dict[str, PermGroup] = {
             ("Create event type", "event_type.create"),
             ("Update event type", "event_type.update"),
             ("Delete event type", "event_type.delete"),
+        ],
+    },
+    "Inventory": {
+        "Products": [
+            ("View products", "product.read"),
+            ("Create product", "product.create"),
+            ("Update product", "product.update"),
+            ("Delete product", "product.delete"),
+        ],
+        "Stocks": [
+            ("View stocks", "stock.read"),
+            ("Create stock", "stock.create"),
+            ("Update stock", "stock.update"),
+            ("Delete stock", "stock.delete"),
+        ],
+        "Categories": [
+            ("View categories", "categories.read"),
+            ("Create category", "categories.create"),
+            ("Update category", "categories.update"),
+            ("Delete category", "categories.delete"),
+        ],
+        "Brands": [
+            ("View brands", "brands.read"),
+            ("Create brand", "brands.create"),
+            ("Update brand", "brands.update"),
+            ("Delete brand", "brands.delete"),
+        ],
+        "Units": [
+            ("View units", "unit.read"),
+            ("Create unit", "unit.create"),
+            ("Update unit", "unit.update"),
+            ("Delete unit", "unit.delete"),
+        ],
+        "Inventory Settings": [
+            ("View inventory settings", "inventory_setting.read"),
+            ("Create inventory setting", "inventory_setting.create"),
+            ("Update inventory setting", "inventory_setting.update"),
+            ("Delete inventory setting", "inventory_setting.delete"),
+        ],
+    },
+    "Suppliers": {
+        "Suppliers": [
+            ("View suppliers", "supplier.read"),
+            ("Create supplier", "supplier.create"),
+            ("Update supplier", "supplier.update"),
+            ("Delete supplier", "supplier.delete"),
         ],
     },
 }
