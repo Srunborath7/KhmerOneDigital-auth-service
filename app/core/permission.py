@@ -50,6 +50,18 @@ PERMISSION_DEFINITIONS: Dict[str, PermGroup] = {
             ("Update position", "position.update"),
             ("Delete position", "position.delete"),
         ],
+        "Resignations": [
+            ("View resignations", "resign.read"),
+            ("Create resignation", "resign.create"),
+            ("Update resignation", "resign.update"),
+            ("Delete resignation", "resign.delete"),
+        ],
+        "Settings": [
+            ("View employee & resign settings", "setting.read"),
+            ("Create employee & resign setting", "setting.create"),
+            ("Update employee & resign setting", "setting.update"),
+            ("Delete employee & resign setting", "setting.delete"),
+        ],
     },
     "Organization": {
         "Company": [
