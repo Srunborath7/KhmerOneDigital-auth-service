@@ -1,0 +1,46 @@
+# Production-safe base config. Dev conveniences (published port, bind
+# mount, --reload) live in docker-compose.override.yml, which `docker
+# compose up` merges automatically. Production must run:
+#
+#   docker compose -f docker-compose.yml up -d --build
+#
+services:
+  api:
+    build: .
+    container_name: khmeronedigital-auth-service
+    restart: unless-stopped
+    # No `ports:` here on purpose — reached through Nginx gateway over khmeronedigital-net.
+    networks:
+      - khmeronedigital-net
+    env_file:
+      - .env
+    command: >
+      sh -c "alembic upgrade head &&
+             uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 2"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 512M
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+networks:
+  khmeronedigital-net:
+    external: true
