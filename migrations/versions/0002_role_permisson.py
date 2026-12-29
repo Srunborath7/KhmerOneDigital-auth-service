@@ -28,6 +28,7 @@ def upgrade() -> None:
         ),
         sa.Column("name", sa.String(length=64), nullable=False),
         sa.Column("description", sa.String(length=255), nullable=True),
+        sa.Column("badge_color", sa.String(length=20), server_default=sa.text("'#2563EB'"), nullable=True),
         sa.Column("is_system", sa.Boolean(), server_default=sa.text("false"), nullable=False),
         sa.Column("is_active", sa.Boolean(), server_default=sa.text("true"), nullable=False),
         sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
